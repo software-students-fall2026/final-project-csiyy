@@ -1,0 +1,142 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Garden</title>
+    <link rel="stylesheet" href="garden.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>My Garden</h1>
+        <p>Let's get to know your plant!</p>
+    </header>
+
+    <main>
+        <form action="scanner.html" method="get">
+
+            <h2>Create Your Plant Profile</h2>
+
+            <label for="plant-name">Plant name</label>
+            <input type="text" id="plant-name" name="plant_name"
+                   placeholder="Give your plant a name">
+
+                   <label for="species">Plant species</label>
+
+                    <input type="text"
+                        id="species"
+                        name="species"
+                        placeholder="Enter your plant species"
+                    required>
+                   
+            </select>
+
+            <fieldset>
+                <legend>Where does your plant live?</legend>
+
+                <label class="option">
+                    <input type="radio" name="location"
+                           value="indoors" required>
+                    Indoors
+                </label>
+
+                <label class="option">
+                    <input type="radio" name="location"
+                           value="outdoors">
+                    Outdoors
+                </label>
+            </fieldset>
+
+            <label for="watering">
+                How often do you water your plant?
+            </label>
+
+            <select id="watering" name="watering" required>
+                <option value="" disabled selected>
+                    Select watering frequency
+                </option>
+                <option value="daily">Daily</option>
+                <option value="every-few-days">Every few days</option>
+                <option value="weekly">Once a week</option>
+                <option value="biweekly">Every two weeks</option>
+                <option value="dry-soil">When the soil is dry</option>
+                <option value="unknown">I'm not sure</option>
+            </select>
+
+            <label for="sunlight">
+                How much sunlight does it receive?
+            </label>
+
+            <select id="sunlight" name="sunlight" required>
+                <option value="" disabled selected>
+                    Select light conditions
+                </option>
+                <option value="direct">Direct sunlight</option>
+                <option value="indirect">Bright indirect light</option>
+                <option value="partial">Partial shade</option>
+                <option value="low">Low light</option>
+                <option value="unknown">I'm not sure</option>
+            </select>
+
+            <label for="fertilizer">
+                How often do you fertilize your plant?
+            </label>
+
+            <select id="fertilizer" name="fertilizer" required>
+                <option value="" disabled selected>
+                    Select fertilizer frequency
+                </option>
+                <option value="weekly">Once a week</option>
+                <option value="biweekly">Every two weeks</option>
+                <option value="monthly">Once a month</option>
+                <option value="occasionally">Occasionally</option>
+                <option value="never">Never</option>
+                <option value="unknown">I'm not sure</option>
+            </select>
+
+            <fieldset>
+                <legend>Have you noticed any problems?</legend>
+
+                <label class="option">
+                    <input type="checkbox" name="concerns"
+                           value="yellow-leaves">
+                    Yellow leaves
+                </label>
+
+                <label class="option">
+                    <input type="checkbox" name="concerns"
+                           value="brown-leaves">
+                    Brown leaves
+                </label>
+
+                <label class="option">
+                    <input type="checkbox" name="concerns"
+                           value="wilting">
+                    Wilting
+                </label>
+
+                <label class="option">
+                    <input type="checkbox" name="concerns"
+                           value="slow-growth">
+                    Slow growth
+                </label>
+
+                <label class="option">
+                    <input type="checkbox" name="concerns"
+                           value="none">
+                    No concerns
+                </label>
+            </fieldset>
+
+            <button type="submit">
+                Continue to Plant Scanner
+            </button>
+
+        </form>
+    </main>
+
+</body>
+</html>
