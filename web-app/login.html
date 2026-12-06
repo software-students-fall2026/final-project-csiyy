@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login</title>
+    <link rel="stylesheet" href="login.css">
+</head>
+<body>
+    <div class="log-page">
+        <h1>Welcome to Plant Garden</h1>
+        <img src="logo/plant.png">
+        <form class="log-form" method="POST" action="/login">
+            <input type="text" name="username" placeholder="Username" class="log-input" required />
+            <div class="password-wrapper">
+                <input type="password" name="password" placeholder="Password" class="log-input" required />
+            </div>
+            <button type="submit" class="log-button">Log In</button>
+        </form>
+        <a href="/register">Create an account</a> 
+    </div>
+</body>
+</html>
