@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Plant Photo Scanner</title>
+    <link rel="stylesheet" href="scanner.css">
+    <script src="scanner.js" defer></script>
+</head>
+<body>
+    <main class="scanner">
+        <a class="back-link" href="garden.html">Back to My Garden</a>
+        <header>
+            <h1>Plant Photo Scanner</h1>
+            <p id="plant-label" hidden></p>
+            <p>Frame one leaf in good light against a plain background.</p>
+        </header>
+        <section class="camera-card" aria-label="Plant camera">
+            <div class="viewfinder">
+                <p id="camera-placeholder">Your camera preview will appear here.</p>
+                <video id="camera" aria-label="Live camera preview" muted playsinline hidden></video>
+                <img id="photo-preview" alt="Captured plant photo" hidden>
+            </div>
+            <p id="scanner-status" role="status">Turn on your camera or choose a plant photo.</p>
+            <div class="controls">
+                <button id="enable-camera" type="button">Enable Camera</button>
+                <button id="take-photo" type="button" hidden>Take Photo</button>
+                <button id="retake" class="secondary" type="button" hidden>Retake</button>
+                <button id="choose-photo" class="secondary" type="button">Choose Photo</button>
+                <input id="plant-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+                <button id="use-photo" type="button" hidden>Use Photo</button>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
