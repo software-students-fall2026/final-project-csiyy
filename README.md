@@ -6,7 +6,7 @@ An exercise to put to practice software development teamwork, subsystem communic
 
 [Web App CI/CD](.github/workflows/web-app-ci.yml) checks `web-app/`. [ML Service CI/CD](.github/workflows/ml-service-ci.yml) checks `machine-learning-client/`. Each service needs a `Dockerfile`, a Python 3.12 `Pipfile` and `Pipfile.lock`, and a `tests/` directory. Add Black, Pylint, pytest, and coverage as development dependencies for each service.
 
-Both workflows run on pull requests targeting `main` and on pushes to `main`. They check formatting and lint, enforce 80% test coverage for the service, and build its image. Image publishing and deployment run only on pushes to `main` once enabled.
+Both workflows run on pull requests targeting `main` and on pushes to `main`. They always lint the workflow files. Once a service adds Python code, a Dockerfile, dependency files, or a tests directory, its full layout is required and the pipeline runs service lint, tests, the 80% coverage check, and the Docker build. Until then, the workflow summary reports those steps as skipped. Image publishing and deployment run only on pushes to `main` once enabled. Enabling releases on `main` also makes a missing service fail the workflow.
 
 | GitHub Actions setting | Value |
 | --- | --- |
