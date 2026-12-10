@@ -1,0 +1,25 @@
+name: Web App CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  web-app:
+    uses: ./.github/workflows/python-container-pipeline.yml
+    with:
+      service_dir: web-app
+      dockerhub_image: ${{ vars.DOCKERHUB_WEB_IMAGE }}
+      app_id: ${{ vars.DO_WEB_APP_ID }}
+    secrets:
+      dockerhub_token: ${{ secrets.DOCKERHUB_TOKEN }}
+      digitalocean_token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
