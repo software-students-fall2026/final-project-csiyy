@@ -1,0 +1,31 @@
+name: Scanner Lint
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - web-app/scanner.js
+      - .github/workflows/scanner-lint.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - web-app/scanner.js
+      - .github/workflows/scanner-lint.yml
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Lint scanner JavaScript
+        run: |
+          npm exec --yes --package eslint@10.16.0 -- eslint --no-config-lookup \
+            --global document,window,navigator,URL,URLSearchParams,FormData,AbortController,fetch,createImageBitmap \
+            --rule 'no-undef:error' --rule 'no-unused-vars:error' web-app/scanner.js

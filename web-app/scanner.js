@@ -6,7 +6,12 @@ const plantLabel = document.querySelector("#plant-label");
 const enableButton = document.querySelector("#enable-camera");
 const takeButton = document.querySelector("#take-photo");
 const retakeButton = document.querySelector("#retake");
+const chooseButton = document.querySelector("#choose-photo");
+const fileInput = document.querySelector("#plant-file");
 const useButton = document.querySelector("#use-photo");
+const acceptedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+const maxFileSize = 10 * 1024 * 1024;
+const startMessage = "Turn on your camera or choose a plant photo.";
 
 const profile = new URLSearchParams(window.location.search);
 const profileFields = [
@@ -39,6 +44,7 @@ function show(state, message) {
     takeButton.hidden = !live;
     takeButton.disabled = state !== "live";
     retakeButton.hidden = !reviewing;
+    chooseButton.hidden = state !== "idle" && state !== "review";
     useButton.hidden = !reviewing;
     retakeButton.disabled = uploading;
     useButton.disabled = uploading;
@@ -100,49 +106,85 @@ async function startCamera() {
     } catch (error) {
         if (request !== cameraRequest) return;
         if (error.name === "NotAllowedError") {
-            cameraError("Camera access was denied. Allow access in your browser and try again.");
+            cameraError("Camera access was denied. Allow access in your browser or choose a photo.");
         } else if (error.name === "NotFoundError") {
-            cameraError("No camera was found. Connect a camera and try again.");
+            cameraError("No camera was found. Connect a camera or choose a photo.");
         } else {
             cameraError("Could not start the camera. Close other apps using it and try again.");
         }
     }
 }
 
-function takePhoto() {
+function encodePhoto(source, width, height) {
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 1280 / Math.max(width, height));
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Could not prepare the photo");
+
+    context.drawImage(source, 0, 0, canvas.width, canvas.height);
+    return new Promise((resolve, reject) => {
+        canvas.toBlob(image => {
+            if (image) resolve(image);
+            else reject(new Error("Could not encode the photo"));
+        }, "image/jpeg", 0.9);
+    });
+}
+
+function reviewPhoto(image) {
+    stopCamera();
+    clearPhoto();
+    photo = image;
+    photoUrl = URL.createObjectURL(image);
+    photoPreview.src = photoUrl;
+    show("review", "Review your plant photo.");
+    useButton.focus();
+}
+
+async function takePhoto() {
     if (!camera.videoWidth || !camera.videoHeight) {
         show("live", "The camera is still getting ready. Try again.");
         return;
     }
 
-    const canvas = document.createElement("canvas");
-    const scale = Math.min(1, 1280 / Math.max(camera.videoWidth, camera.videoHeight));
-    canvas.width = Math.max(1, Math.round(camera.videoWidth * scale));
-    canvas.height = Math.max(1, Math.round(camera.videoHeight * scale));
-    const context = canvas.getContext("2d");
-    if (!context) {
-        show("live", "Could not capture a photo in this browser.");
+    const request = cameraRequest;
+    show("capturing", "Taking photo…");
+    try {
+        const image = await encodePhoto(camera, camera.videoWidth, camera.videoHeight);
+        if (request === cameraRequest) reviewPhoto(image);
+    } catch {
+        if (request !== cameraRequest) return;
+        show("live", "Could not take the photo. Try again.");
+        takeButton.focus();
+    }
+}
+
+async function loadPhotoFile() {
+    const file = fileInput.files[0];
+    fileInput.value = "";
+    if (!file) return;
+    if (!acceptedTypes.has(file.type) || !file.size || file.size > maxFileSize) {
+        show(photo ? "review" : "idle", "Choose a JPEG, PNG, or WebP photo up to 10 MB.");
+        chooseButton.focus();
         return;
     }
 
-    const request = cameraRequest;
-    show("capturing", "Taking photo…");
-    context.drawImage(camera, 0, 0, canvas.width, canvas.height);
-    canvas.toBlob(image => {
-        if (request !== cameraRequest) return;
-        if (!image) {
-            show("live", "Could not take the photo. Try again.");
-            takeButton.focus();
-            return;
+    const request = ++cameraRequest;
+    show("reading", "Preparing your photo…");
+    try {
+        const bitmap = await createImageBitmap(file);
+        try {
+            const image = await encodePhoto(bitmap, bitmap.width, bitmap.height);
+            if (request === cameraRequest) reviewPhoto(image);
+        } finally {
+            bitmap.close();
         }
-
-        stopCamera();
-        photo = image;
-        photoUrl = URL.createObjectURL(image);
-        photoPreview.src = photoUrl;
-        show("review", "Review your plant photo.");
-        useButton.focus();
-    }, "image/jpeg", 0.9);
+    } catch {
+        if (request !== cameraRequest) return;
+        show(photo ? "review" : "idle", "Could not open that photo. Choose a different file.");
+        chooseButton.focus();
+    }
 }
 
 async function uploadPhoto() {
@@ -181,6 +223,8 @@ async function uploadPhoto() {
 enableButton.addEventListener("click", startCamera);
 takeButton.addEventListener("click", takePhoto);
 retakeButton.addEventListener("click", startCamera);
+chooseButton.addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", loadPhotoFile);
 useButton.addEventListener("click", uploadPhoto);
 window.addEventListener("pagehide", () => {
     cameraRequest++;
@@ -188,5 +232,5 @@ window.addEventListener("pagehide", () => {
     upload = null;
     stopCamera();
     clearPhoto();
-    show("idle", "Turn on your camera to begin.");
+    show("idle", startMessage);
 });
