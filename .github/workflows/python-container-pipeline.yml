@@ -1,0 +1,110 @@
+name: Python Container Pipeline
+
+on:
+  workflow_call:
+    inputs:
+      service_dir:
+        required: true
+        type: string
+      dockerhub_image:
+        required: false
+        type: string
+      app_id:
+        required: false
+        type: string
+    secrets:
+      dockerhub_token:
+        required: false
+      digitalocean_token:
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  PUBLISH_IMAGES: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_RELEASES == 'true' }}
+  DEPLOY_IMAGES: ${{ vars.ENABLE_DEPLOYMENTS == 'true' }}
+
+jobs:
+  build-test-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check service layout
+        env:
+          SERVICE_DIR: ${{ inputs.service_dir }}
+        run: |
+          missing=0
+          for file in Dockerfile Pipfile Pipfile.lock; do
+            if [[ ! -f "$SERVICE_DIR/$file" ]]; then
+              echo "::error::Missing $SERVICE_DIR/$file"
+              missing=1
+            fi
+          done
+          if [[ ! -d "$SERVICE_DIR/tests" ]]; then
+            echo "::error::Missing $SERVICE_DIR/tests"
+            missing=1
+          fi
+          exit "$missing"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install locked dependencies
+        working-directory: ${{ inputs.service_dir }}
+        run: |
+          python -m pip install pipenv
+          pipenv verify
+          pipenv sync --dev
+
+      - name: Lint and check formatting
+        working-directory: ${{ inputs.service_dir }}
+        run: |
+          pipenv run black --check .
+          PYTHONPATH="$PWD" pipenv run pylint --recursive=y .
+
+      - name: Run tests and enforce 80% coverage
+        working-directory: ${{ inputs.service_dir }}
+        run: |
+          pipenv run coverage run --source=. --omit='tests/*' -m pytest tests
+          pipenv run coverage report --fail-under=80
+
+      - name: Build container image
+        env:
+          SERVICE_DIR: ${{ inputs.service_dir }}
+        run: docker build --platform linux/amd64 --tag project-service:ci "$SERVICE_DIR"
+
+      - name: Publish to Docker Hub
+        if: env.PUBLISH_IMAGES == 'true'
+        env:
+          IMAGE: ${{ inputs.dockerhub_image }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.dockerhub_token }}
+        run: |
+          : "${IMAGE:?Set the Docker Hub image variable for this service}"
+          : "${DOCKERHUB_USERNAME:?Set the DOCKERHUB_USERNAME variable}"
+          : "${DOCKERHUB_TOKEN:?Set the DOCKERHUB_TOKEN secret}"
+          printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+          for tag in "$GITHUB_SHA" main; do
+            docker tag project-service:ci "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done
+
+      - name: Install DigitalOcean CLI
+        if: env.PUBLISH_IMAGES == 'true' && env.DEPLOY_IMAGES == 'true'
+        uses: digitalocean/action-doctl@v2
+        with:
+          token: ${{ secrets.digitalocean_token }}
+
+      - name: Deploy to DigitalOcean
+        if: env.PUBLISH_IMAGES == 'true' && env.DEPLOY_IMAGES == 'true'
+        env:
+          APP_ID: ${{ inputs.app_id }}
+        run: |
+          : "${APP_ID:?Set the DigitalOcean app ID for this service}"
+          doctl apps create-deployment "$APP_ID" --wait
