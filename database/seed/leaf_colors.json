@@ -1,0 +1,68 @@
+[
+  {
+    "color": "dark_green",
+    "label": "Dark green",
+    "status": "healthy",
+    "meaning": "Your plant looks healthy and is getting what it needs.",
+    "tips": [
+      "Keep your current watering schedule",
+      "Keep it in the same light conditions",
+      "Wipe dust off the leaves every few weeks"
+    ]
+  },
+  {
+    "color": "pale_green",
+    "label": "Pale or light green",
+    "status": "warning",
+    "meaning": "The plant may need more light or nutrients.",
+    "tips": [
+      "Move it closer to a bright window with indirect light",
+      "Feed it a balanced fertilizer once a month in spring and summer",
+      "Rotate the pot weekly so all sides get light"
+    ]
+  },
+  {
+    "color": "yellow",
+    "label": "Yellow",
+    "status": "warning",
+    "meaning": "Often a sign of overwatering or a nitrogen deficiency.",
+    "tips": [
+      "Let the top 2-3 cm of soil dry out before watering again",
+      "Check that the pot has drainage holes",
+      "Add a nitrogen-rich fertilizer if the soil is old"
+    ]
+  },
+  {
+    "color": "brown",
+    "label": "Brown",
+    "status": "critical",
+    "meaning": "Can mean underwatering, sunburn, or root rot.",
+    "tips": [
+      "Check the soil: if it is bone dry, water thoroughly",
+      "Move it out of harsh direct sun",
+      "If the soil is soggy and smells bad, check the roots for rot"
+    ]
+  },
+  {
+    "color": "brown_tips",
+    "label": "Brown edges or tips",
+    "status": "warning",
+    "meaning": "Usually low humidity or too much fertilizer.",
+    "tips": [
+      "Mist the leaves or place a tray of water nearby",
+      "Cut back on fertilizer",
+      "Flush the soil with plain water to remove salt build-up"
+    ]
+  },
+  {
+    "color": "black_spots",
+    "label": "Black spots",
+    "status": "critical",
+    "meaning": "Possible fungal disease or rot.",
+    "tips": [
+      "Remove the affected leaves with clean scissors",
+      "Avoid getting water on the leaves",
+      "Improve air flow around the plant"
+    ]
+  }
+]
