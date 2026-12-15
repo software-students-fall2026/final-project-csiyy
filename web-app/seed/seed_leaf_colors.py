@@ -3,7 +3,7 @@
 Usage:
     python seed_leaf_colors.py
 
-Reads MONGO_URI and MONGO_DBNAME from the environment.
+Reads MONGO_URI and MONGO_DB from the environment.
 """
 
 import json

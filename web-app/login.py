@@ -46,7 +46,7 @@ def login_submit():
         and check_password_hash(found["password_hash"], password)
     ):
         login_user(LoginUser(found))
-        return redirect(url_for("webcam"))
+        return redirect(url_for("garden"))
 
     return render_template("login.html", error="Wrong username or password.")
 

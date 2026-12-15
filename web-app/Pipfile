@@ -10,6 +10,8 @@ pymongo = "*"
 python-dotenv = "*"
 
 [dev-packages]
+black = "==26.10.1"
+pylint = "==4.1.4"
 pytest = "*"
 pytest-flask = "*"
 coverage = "*"

@@ -1,15 +1,11 @@
 """Tests for the leaf color seed script."""
 
 import json
-import sys
-from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "seed"))
-
-import seed_leaf_colors as slc  # pylint: disable=wrong-import-position
+from seed import seed_leaf_colors as slc
 
 
 def make_entry(color="yellow", status="warning", tips=None):
@@ -94,7 +90,7 @@ def test_get_collection_uses_uri_and_db():
 def test_main_reads_env_and_seeds(monkeypatch, capsys):
     """main() reads the settings from the environment and seeds."""
     monkeypatch.setenv("MONGO_URI", "mongodb://env:27017")
-    monkeypatch.setenv("MONGO_DBNAME", "envdb")
+    monkeypatch.setenv("MONGO_DB", "envdb")
     fake_collection = MagicMock()
     with patch.object(slc, "get_collection", return_value=fake_collection) as getter:
         slc.main()
