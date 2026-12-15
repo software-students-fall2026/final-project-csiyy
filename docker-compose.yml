@@ -10,6 +10,16 @@ services:
     depends_on:
       mongodb:
         condition: service_healthy
+  
+  machine-learning-client:
+    build: ./machine-learning-client
+    environment:
+      MONGO_URI: mongodb://mongodb:27017/
+      MONGO_DB: final-project
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    restart: on-failure
 
   mongodb:
     image: mongo:8.0
