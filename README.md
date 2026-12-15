@@ -151,6 +151,8 @@ The current machine learning container verifies that the image processing module
 
 The final analysis and care guide flow requires the machine learning service to be connected to the database.
 
+Sign in to upload, view, or delete a photo or view its analysis result. Only the uploading account can access the photo and result. Photos uploaded before ownership was recorded are inaccessible. The server accepts JPEG, PNG, and WebP images up to 10 MB and 20 megapixels.
+
 # Machine Learning
 
 Our machine learning client uses K-Means clustering to identify the dominant leaf color in an uploaded image.
