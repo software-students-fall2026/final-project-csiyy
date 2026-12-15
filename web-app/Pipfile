@@ -1,0 +1,20 @@
+[[source]]
+url = "https://pypi.org/simple"
+verify_ssl = true
+name = "pypi"
+
+[packages]
+flask = "*"
+flask-login = "*"
+pymongo = "*"
+python-dotenv = "*"
+
+[dev-packages]
+black = "==26.10.1"
+pylint = "==4.1.4"
+pytest = "*"
+pytest-flask = "*"
+coverage = "*"
+
+[requires]
+python_version = "3.12"
