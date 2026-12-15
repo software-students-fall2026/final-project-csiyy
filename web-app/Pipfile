@@ -6,6 +6,7 @@ name = "pypi"
 [packages]
 flask = "*"
 flask-login = "*"
+gunicorn = {version = "==27.0.1", markers = "sys_platform != 'win32'"}
 pymongo = "*"
 python-dotenv = "*"
 pillow = "==13.0.0"

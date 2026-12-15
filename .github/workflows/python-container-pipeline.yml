@@ -122,6 +122,27 @@ jobs:
           SERVICE_DIR: ${{ inputs.service_dir }}
         run: docker build --platform linux/amd64 --tag project-service:ci "$SERVICE_DIR"
 
+      - name: Verify the web container serves the login page
+        if: steps.service.outputs.ready == 'true' && inputs.service_dir == 'web-app'
+        env:
+          SECRET_KEY: ci-smoke-test
+        run: |
+          cleanup() {
+            docker logs web-smoke-app || true
+            docker rm -f web-smoke-app || true
+            docker compose --project-name web-smoke down --volumes
+          }
+          trap cleanup EXIT
+
+          docker compose --project-name web-smoke up --wait --wait-timeout 60 mongodb
+          docker run --detach --name web-smoke-app --network web-smoke_default \
+            --publish 127.0.0.1::5000 --env SECRET_KEY \
+            --env MONGO_URI=mongodb://mongodb:27017/ project-service:ci
+          endpoint="$(docker port web-smoke-app 5000/tcp)"
+          curl --fail --silent --show-error --max-time 5 --retry 10 \
+            --retry-all-errors --retry-delay 1 "http://$endpoint/login" |
+            grep -F '<title>Login</title>'
+
       - name: Publish to Docker Hub
         if: steps.service.outputs.ready == 'true' && env.PUBLISH_IMAGES == 'true'
         env:
