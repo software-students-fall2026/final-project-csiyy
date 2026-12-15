@@ -200,6 +200,10 @@ def test_plant_profile_submission(client):
         "/garden.html",
         "/scanner",
         "/scanner.html",
+        "/waiting",
+        "/waiting.html",
+        "/care-guide",
+        "/care-guide.html",
     ],
 )
 def test_page_route_aliases(client, path):
@@ -216,6 +220,8 @@ def test_page_route_aliases(client, path):
         "scanner.css",
         "login.css",
         "register.css",
+        "waiting.css",
+        "care-guide.css",
     ],
 )
 def test_stylesheets(client, filename):
@@ -227,9 +233,10 @@ def test_stylesheets(client, filename):
     assert response.data
 
 
-def test_scanner_javascript(client):
-    """Verify that scanner JavaScript is served."""
-    response = client.get("/scanner.js")
+@pytest.mark.parametrize("filename", ["scanner.js", "waiting.js", "care-guide.js"])
+def test_javascript(client, filename):
+    """Verify that Flask serves JavaScript files."""
+    response = client.get(f"/{filename}")
 
     assert response.status_code == 200
     assert response.data

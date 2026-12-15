@@ -9,9 +9,10 @@ from bson import ObjectId
 PHOTO_ID = ObjectId("507f1f77bcf86cd799439011")
 
 
-@pytest.fixture
-def results_module(app):
+@pytest.fixture(name="results_module")
+def results_module_fixture(request):
     """Load the results module."""
+    request.getfixturevalue("app")
     return import_module("results")
 
 
@@ -190,43 +191,3 @@ def test_leaf_color_uppercase(client, store):
 
     assert client.get("/leaf-colors/YELLOW").status_code == 200
     colors.find_one.assert_called_once_with({"color": "yellow"}, {"_id": 0})
-
-
-@pytest.mark.parametrize(
-    "path",
-    [
-        "/waiting",
-        "/waiting.html",
-        "/care-guide",
-        "/care-guide.html",
-    ],
-)
-def test_results_pages(client, path):
-    """Check that the results pages load."""
-    response = client.get(path)
-
-    assert response.status_code == 200
-
-
-@pytest.mark.parametrize(
-    "filename",
-    [
-        "waiting.css",
-        "care-guide.css",
-    ],
-)
-def test_results_stylesheets(client, filename):
-    """Check that the stylesheets load."""
-    response = client.get(f"/{filename}")
-
-    assert response.status_code == 200
-    assert response.mimetype == "text/css"
-
-
-@pytest.mark.parametrize("filename", ["waiting.js", "care-guide.js"])
-def test_results_javascript(client, filename):
-    """Check that the JavaScript files load."""
-    response = client.get(f"/{filename}")
-
-    assert response.status_code == 200
-    assert response.data
