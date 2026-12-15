@@ -23,7 +23,7 @@ Users can then submit a picture of their plant's leaves for analysis. Our machin
 
 Our application consists of 3 main components:
 
-- **Machine Learning Client**: A Python-based service that uses Pillow, NumPy, and scikit-learn to process plant images and identify dominant leaf colors using K-Means clustering.
+- **Machine Learning Client**: A Python-based background service that uses Pillow, NumPy, and scikit-learn to process plant images through K-Means clustering and spatial discoloration detection. It uses PyMongo to retrieve pending analysis requests and store results in MongoDB.
 - **Web App**: A Flask-based interface where users can create accounts, enter information about their plants, submit photos, and view plant health results and care recommendations.
 - **MongoDB Database**: A database using MongoDB that stores uploaded plant photos, registered user accounts, analysis results, and plant care information.
 
@@ -114,25 +114,25 @@ The expected output is `6`.
 
 ## Machine Learning Client
 
-To build the machine learning container, run:
+The machine learning client starts automatically when the application is launched using Docker Compose.
 
 ```bash
-docker build -t plant-garden-ml ./machine-learning-client
+docker compose up --build -d
 ```
 
-To verify that the image loader is working, run:
+The client continuously checks MongoDB for pending analysis requests, processes uploaded plant photos, and stores the detected leaf color and analysis status in the database.
+
+To monitor the machine learning client, run:
 
 ```bash
-docker run --rm plant-garden-ml
+docker compose logs -f machine-learning-client
 ```
 
-The expected output is:
+When the service starts successfully, the following message appears:
 
 ```text
-ML image loader ready
+INFO:__main__:ML worker started
 ```
-
-The current machine learning container verifies that the image processing module can be imported. Automatic image processing and integration with the database are still in development.
 
 # Instructions for the Web App
 
@@ -147,26 +147,30 @@ The current machine learning container verifies that the image processing module
 9. Click **Continue to Plant Scanner**.
 10. Submit a picture of your plant's leaves for analysis.
 11. A waiting screen will appear while the image is being analyzed.
-12. Once the analysis is complete, the care guide is designed to display the detected leaf color, information about your plant's health, and recommended care tips.
-
-The final analysis and care guide flow requires the machine learning service to be connected to the database.
+12. Once the analysis is complete, the care guide displays the detected leaf color, information about your plant's health, and recommended care tips.
 
 Sign in to upload, view, or delete a photo or view its analysis result. Only the uploading account can access the photo and result. Photos uploaded before ownership was recorded are inaccessible. The server accepts JPEG, PNG, and WebP images up to 10 MB and 20 megapixels.
 
 # Machine Learning
 
-Our machine learning client uses K-Means clustering to identify the dominant leaf color in an uploaded image.
+Our machine learning client uses K-Means clustering to identify dominant leaf colors and spatial image analysis to detect discoloration patterns.
 
-The image loader supports JPEG, PNG, and WEBP images. Images are converted to RGB and resized before being analyzed.
+The image loader supports JPEG, PNG, and WebP images. Images are converted to RGB and resized before being analyzed.
 
-The analysis identifies the following leaf colors:
+The analysis supports six leaf color categories:
 
 - Dark green
 - Pale green
 - Yellow
 - Brown
+- Brown edges or tips
+- Black spots
 
 The machine learning algorithm also calculates the percentage of each recognized leaf color in the image.
+
+The ML worker continuously checks MongoDB for pending analysis requests, retrieves the corresponding photos, and stores the analysis results in the database.
+
+Classification results are estimates based on visible colors and patterns. Lighting, shadows, complex backgrounds, and natural leaf coloration may affect accuracy. For better results, use a close-up photo of a leaf with a simple background.
 
 # Database
 
@@ -212,7 +216,7 @@ The database contains the following leaf color categories:
 
 Each entry contains a description of what the leaf color may indicate and recommended care tips.
 
-The database includes six leaf color categories, while the current machine learning algorithm identifies four of these categories.
+All six leaf color categories are supported by the machine learning client.
 
 # Environment Variables
 
@@ -292,6 +296,39 @@ pipenv run python -m pytest tests/test_page_flow.py
 ```
 
 On Linux, use `pipenv run playwright install --with-deps chromium` if Chromium requires system packages. These tests start Flask locally and use mocked MongoDB collections.
+
+## Machine Learning Client
+
+From the `machine-learning-client/` directory, install the dependencies:
+
+```bash
+pipenv sync --dev
+```
+
+To run the unit tests:
+
+```bash
+pipenv run python -m pytest tests
+```
+
+To check test coverage:
+
+```bash
+pipenv run coverage run --source=. --omit='tests/*' -m pytest tests
+pipenv run coverage report --fail-under=80
+```
+
+To check Python formatting:
+
+```bash
+pipenv run black --check .
+```
+
+To check code quality:
+
+```bash
+pipenv run pylint --recursive=y .
+```
 
 # To Stop the App
 

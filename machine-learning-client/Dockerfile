@@ -1,10 +1,11 @@
 FROM python:3.12-slim
 
 WORKDIR /app
+ENV PYTHONUNBUFFERED=1
 RUN pip install --no-cache-dir pipenv
 COPY Pipfile Pipfile.lock ./
 RUN pipenv install --system --deploy
-COPY image_loader.py ./
+COPY image_loader.py analysis.py leaf_patterns.py worker.py ./
 
-# Verify the initial service can import its image processing module.
-CMD ["python", "-c", "import image_loader; print('ML image loader ready')"]
+
+CMD ["python", "worker.py"]
