@@ -15,7 +15,7 @@
         {% for message in get_flashed_messages() %}
             <p role="status">{{ message }}</p>
         {% endfor %}
-        <img src="logo/plant.png">
+        <img src="{{ url_for('logo_asset', filename='plant.png') }}" alt="Plant Garden Logo">
         <form class="log-form" method="POST" action="/login">
             <input type="text" name="username" placeholder="Username" class="log-input" required />
             <div class="password-wrapper">

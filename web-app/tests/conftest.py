@@ -9,7 +9,7 @@ import pytest
 @pytest.fixture(scope="session", name="collections")
 def collections_fixture():
     """Provide the collections bound when the app loads."""
-    return {name: Mock() for name in ("photos", "users", "leaf_colors")}
+    return {name: Mock() for name in ("photos", "users", "leaf_colors", "results")}
 
 
 @pytest.fixture(scope="session", name="app")
@@ -31,4 +31,7 @@ def store(collections):
     """Clear configured database results between requests in different tests."""
     for collection in collections.values():
         collection.reset_mock(return_value=True, side_effect=True)
+
+    collections["results"].delete_one.return_value = Mock(deleted_count=1)
+
     return collections
