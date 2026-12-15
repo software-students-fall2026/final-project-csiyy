@@ -19,6 +19,8 @@ from photos import get_photo, save_photo, delete_photo
 from register import register_bp
 from database import users_collection
 from login import LoginUser, login_bp
+from results import create_result, get_result, delete_result
+from leaf_colors import get_leaf_color
 
 app = Flask(__name__, template_folder=".")
 app.secret_key = os.environ["SECRET_KEY"]
@@ -28,7 +30,12 @@ login_manager.login_view = "login"
 app.register_blueprint(register_bp)
 app.register_blueprint(login_bp)
 
-PAGE_ASSETS = "garden.css,scanner.css,scanner.js,login.css,register.css"
+PAGE_ASSETS = (
+    "'garden.css','scanner.css','scanner.js',"
+    "'login.css','register.css',"
+    "'waiting.css','waiting.js',"
+    "'care-guide.css','care-guide.js'"
+)
 
 
 @login_manager.user_loader
@@ -73,6 +80,12 @@ def page_asset(filename):
     return send_from_directory(app.template_folder, filename)
 
 
+@app.get("/logo/<path:filename>")
+def logo_asset(filename):
+    """Serve logo images."""
+    return send_from_directory(os.path.join(app.root_path, "logo"), filename)
+
+
 @app.get("/garden.html")
 @app.get("/garden")
 def garden():
@@ -80,16 +93,51 @@ def garden():
     return render_template("garden.html", image_id=request.args.get("image_id", ""))
 
 
+@app.get("/results/<image_id>")
+def analysis_result(image_id):
+    """Return the current analysis status for an uploaded photo."""
+    result = get_result(image_id)
+
+    if result is None:
+        return {"error": "Result not found"}, 404
+
+    return {
+        "image_id": image_id,
+        "status": result["status"],
+        "leaf_color": result.get("leaf_color"),
+    }, 200
+
+
+@app.get("/leaf-colors/<color>")
+def leaf_color_details(color):
+    """Return plant care recommendations for a leaf color."""
+    entry = get_leaf_color(color)
+
+    if entry is None:
+        return {"error": "Leaf color not found"}, 404
+
+    return entry, 200
+
+
 @app.route("/upload", methods=["POST"])
 def upload():
-    """Upload and save a photo to the database."""
+    """Upload a photo and create a pending analysis result."""
     image = request.files.get("photo")
+
     if image is None:
         return {"error": "No photo uploaded"}, 400
+
     image_id = save_photo(image)
+
     if image_id is None:
         return {"error": "Empty image"}, 400
-    return {"message": "Photo saved!", "image_id": image_id}, 201
+
+    create_result(image_id)
+
+    return {
+        "message": "Photo saved!",
+        "image_id": image_id,
+    }, 201
 
 
 @app.route("/photo/<image_id>", methods=["GET"])
@@ -103,13 +151,31 @@ def retrieve(image_id):
 
 @app.route("/photo/<image_id>", methods=["DELETE"])
 def remove(image_id):
-    """Delete a photo using its ID."""
+    """Delete a photo and its associated analysis result."""
     deleted = delete_photo(image_id)
+
     if not deleted:
         return {"error": "Photo not found"}, 404
+
+    delete_result(image_id)
+
     return {
         "message": "Photo deleted successfully",
     }, 200
+
+
+@app.get("/waiting.html")
+@app.get("/waiting")
+def waiting():
+    """Render the plant analysis waiting page."""
+    return render_template("waiting.html")
+
+
+@app.get("/care-guide.html")
+@app.get("/care-guide")
+def care_guide():
+    """Render the plant care guide."""
+    return render_template("care-guide.html")
 
 
 if __name__ == "__main__":
