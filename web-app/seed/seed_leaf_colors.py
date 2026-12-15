@@ -63,7 +63,7 @@ def get_collection(uri, db_name):
 def main():
     """Seed the database using settings from the environment."""
     uri = os.getenv("MONGO_URI", "mongodb://localhost:27017")
-    db_name = os.getenv("MONGO_DBNAME", "plant_app")
+    db_name = os.getenv("MONGO_DB", "final-project")
     count = seed(get_collection(uri, db_name), load_leaf_colors())
     print(f"Seeded {count} leaf colors into {db_name}.{COLLECTION_NAME}")
 
