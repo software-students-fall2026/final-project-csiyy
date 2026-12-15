@@ -170,7 +170,9 @@ The machine learning algorithm also calculates the percentage of each recognized
 
 The ML worker continuously checks MongoDB for pending analysis requests, retrieves the corresponding photos, and stores the analysis results in the database.
 
-Classification results are estimates based on visible colors and patterns. Lighting, shadows, complex backgrounds, and natural leaf coloration may affect accuracy. For better results, use a close-up photo of a leaf with a simple background.
+Classification results are estimates based on visible leaf colors and spatial patterns rather than diagnoses of specific plant diseases. The current algorithm does not account for plant species or user-provided plant care information. Lighting, shadows, complex backgrounds, and natural leaf coloration may affect accuracy.
+
+For best results, photograph a leaf in even lighting against a plain background. These limitations are also communicated to users through a disclaimer on the Care Guide page.
 
 # Database
 
