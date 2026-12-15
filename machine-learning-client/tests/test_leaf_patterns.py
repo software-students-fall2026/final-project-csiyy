@@ -113,3 +113,56 @@ def test_analyze_black_spots():
     result = analyze_image(encode(image))
 
     assert result["dominant_color"] == "black_spots"
+
+
+def test_scattered_dark_pixels():
+    """Ignore scattered dark pixels that do not form spots."""
+    image = create_leaf()
+
+    for x in range(25, 75, 5):
+        for y in range(25, 75, 5):
+            image.putpixel((x, y), BLACK)
+
+    assert detect_leaf_pattern(image) is None
+
+
+def test_dark_region_in_brown_background():
+    """Ignore dark regions surrounded by non-green tissue."""
+    image = create_leaf()
+    draw = ImageDraw.Draw(image)
+
+    draw.rectangle((30, 30, 65, 65), fill=BROWN)
+    draw.rectangle((40, 40, 52, 52), fill=BLACK)
+
+    assert detect_leaf_pattern(image) is None
+
+
+def test_brown_background_touches_leaf():
+    """Avoid identifying nearby brown objects as leaf tips."""
+    image = create_leaf()
+    draw = ImageDraw.Draw(image)
+
+    draw.rectangle((79, 79, 99, 99), fill=BROWN)
+
+    assert detect_leaf_pattern(image) is None
+
+
+def test_healthy_variegated_leaf():
+    """Natural yellow-green patterns are not dark spots."""
+    image = create_leaf()
+    draw = ImageDraw.Draw(image)
+
+    draw.ellipse((25, 25, 45, 45), fill=(180, 210, 60))
+    draw.ellipse((50, 50, 70, 70), fill=(170, 200, 50))
+
+    assert detect_leaf_pattern(image) is None
+
+
+def test_dark_green_shadows():
+    """Do not mistake dark green shadows for black spots."""
+    image = create_leaf()
+    draw = ImageDraw.Draw(image)
+
+    draw.ellipse((40, 40, 55, 55), fill=(14, 37, 2))
+
+    assert detect_leaf_pattern(image) is None
