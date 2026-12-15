@@ -28,7 +28,7 @@ def test_account_to_scanner(client, store):
     logged_in = client.post("/login", data=data, follow_redirects=True)
     assert logged_in.request.path == "/garden"
     assert b"Create Your Plant Profile" in logged_in.data
-    assert b'action="scanner.html"' in logged_in.data
+    assert b'action="/scanner"' in logged_in.data
     scanner = client.get("/scanner.html", query_string={"plant_name": "Fern"})
     assert b"Plant Photo Scanner" in scanner.data
     assert client.get("/scanner.js").status_code == 200
@@ -111,3 +111,161 @@ def test_missing_and_invalid_photos_return_404(client, store):
         assert client.delete(f"/photo/{image_id}").status_code == 404
     photos.find_one.assert_called_once_with({"_id": PHOTO_ID})
     photos.delete_one.assert_called_once_with({"_id": PHOTO_ID})
+
+
+def test_garden_page(client):
+    """Verify that the garden page renders successfully."""
+    response = client.get("/garden")
+
+    assert response.status_code == 200
+    assert b"My Garden" in response.data
+    assert b"Create Your Plant Profile" in response.data
+
+
+def test_garden_form_fields(client):
+    """Verify that all plant profile fields are present."""
+    response = client.get("/garden")
+
+    assert response.status_code == 200
+
+    fields = [
+        b'name="plant_name"',
+        b'name="species"',
+        b'name="location"',
+        b'name="watering"',
+        b'name="sunlight"',
+        b'name="fertilizer"',
+        b'name="concerns"',
+    ]
+
+    for field in fields:
+        assert field in response.data
+
+
+def test_garden_location_options(client):
+    """Verify that indoor and outdoor options are available."""
+    response = client.get("/garden")
+
+    assert b'value="indoors"' in response.data
+    assert b'value="outdoors"' in response.data
+
+
+def test_garden_concern_options(client):
+    """Verify that plant health concern options are available."""
+    response = client.get("/garden")
+
+    concerns = [
+        b'value="yellow-leaves"',
+        b'value="brown-leaves"',
+        b'value="wilting"',
+        b'value="slow-growth"',
+        b'value="none"',
+    ]
+
+    for concern in concerns:
+        assert concern in response.data
+
+
+def test_garden_scanner_navigation(client):
+    """Verify that the garden form points to the scanner."""
+    response = client.get("/garden")
+
+    assert response.status_code == 200
+    assert b'action="/scanner"' in response.data
+    assert b"Continue to Plant Scanner" in response.data
+
+
+def test_plant_profile_submission(client):
+    """Verify that the scanner accepts plant profile parameters."""
+    plant_data = {
+        "plant_name": "Fern",
+        "species": "Boston Fern",
+        "location": "indoors",
+        "watering": "weekly",
+        "sunlight": "indirect",
+        "fertilizer": "monthly",
+        "concerns": "yellow-leaves",
+    }
+
+    response = client.get("/scanner", query_string=plant_data)
+
+    assert response.status_code == 200
+    assert b"Plant Photo Scanner" in response.data
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/garden",
+        "/garden.html",
+        "/scanner",
+        "/scanner.html",
+        "/waiting",
+        "/waiting.html",
+        "/care-guide",
+        "/care-guide.html",
+    ],
+)
+def test_page_route_aliases(client, path):
+    """Verify that both page URL formats work."""
+    response = client.get(path)
+
+    assert response.status_code == 200
+
+
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "garden.css",
+        "scanner.css",
+        "login.css",
+        "register.css",
+        "waiting.css",
+        "care-guide.css",
+    ],
+)
+def test_stylesheets(client, filename):
+    """Verify that Flask serves application stylesheets."""
+    response = client.get(f"/{filename}")
+
+    assert response.status_code == 200
+    assert response.mimetype == "text/css"
+    assert response.data
+
+
+@pytest.mark.parametrize("filename", ["scanner.js", "waiting.js", "care-guide.js"])
+def test_javascript(client, filename):
+    """Verify that Flask serves JavaScript files."""
+    response = client.get(f"/{filename}")
+
+    assert response.status_code == 200
+    assert response.data
+
+
+def test_unknown_page_returns_404(client):
+    """Verify that nonexistent pages return a 404 response."""
+    response = client.get("/nonexistent-page")
+
+    assert response.status_code == 404
+
+
+def test_unknown_asset_returns_404(client):
+    """Verify that nonexistent assets return a 404 response."""
+    response = client.get("/nonexistent.css")
+
+    assert response.status_code == 404
+
+
+def test_logo_asset(client):
+    """Verify that the application serves the logo."""
+    response = client.get("/logo/plant.png")
+
+    assert response.status_code == 200
+    assert response.mimetype == "image/png"
+
+
+def test_missing_logo_returns_404(client):
+    """Verify that missing logo images return 404."""
+    response = client.get("/logo/nonexistent.png")
+
+    assert response.status_code == 404

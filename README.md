@@ -1,35 +1,308 @@
-# Final Project
 
-An exercise to put to practice software development teamwork, subsystem communication, containers, deployment, and CI/CD pipelines. See [instructions](./instructions.md) for details.
+[![Web App CI/CD](https://github.com/software-students-fall2026/final-project-csiyy/actions/workflows/web-app-ci.yml/badge.svg?branch=main)](https://github.com/software-students-fall2026/final-project-csiyy/actions/workflows/web-app-ci.yml)
 
-## CI/CD setup
+[![ML Service CI/CD](https://github.com/software-students-fall2026/final-project-csiyy/actions/workflows/ml-service-ci.yml/badge.svg?branch=main)](https://github.com/software-students-fall2026/final-project-csiyy/actions/workflows/ml-service-ci.yml)
 
-[Web App CI/CD](.github/workflows/web-app-ci.yml) checks `web-app/`. [ML Service CI/CD](.github/workflows/ml-service-ci.yml) checks `machine-learning-client/`. Each service needs a `Dockerfile`, a Python 3.12 `Pipfile` and `Pipfile.lock`, and a `tests/` directory. Add Black, Pylint, pytest, and coverage as development dependencies for each service.
+# Plant Garden 🌱
 
-Both workflows run on pull requests targeting `main` and on pushes to `main`. They always lint the workflow files. Once a service adds Python code, a Dockerfile, dependency files, or a tests directory, its full layout is required and the pipeline runs service lint, tests, the 80% coverage check, and the Docker build. Until then, the workflow summary reports those steps as skipped. Image publishing and deployment run only on pushes to `main` once enabled. Enabling releases on `main` also makes a missing service fail the workflow.
+# Description
 
-| GitHub Actions setting | Value |
-| --- | --- |
-| Variable `DOCKERHUB_USERNAME` | Docker Hub account that can push both images |
-| Variables `DOCKERHUB_WEB_IMAGE` and `DOCKERHUB_ML_IMAGE` | Image repositories in `namespace/repository` form, without tags |
-| Variables `DO_WEB_APP_ID` and `DO_ML_APP_ID` | IDs of the separate DigitalOcean App Platform apps for the web service and analysis worker |
-| Secret `DOCKERHUB_TOKEN` | Docker Hub access token with permission to push |
-| Secret `DIGITALOCEAN_ACCESS_TOKEN` | DigitalOcean access token with permission to deploy both apps |
-| Variable `ENABLE_RELEASES` | Set to `true` once Docker Hub is configured |
-| Variable `ENABLE_DEPLOYMENTS` | Set to `true` once both DigitalOcean apps are configured |
+We created Plant Garden, a web application that helps users better understand their plants and their care needs. Users can create a plant profile by entering information about their plant, including its species, watering schedule, sunlight exposure, fertilizer usage, and any health concerns.
 
-1. Create both Docker Hub repositories, configure the Docker Hub variables and token, and enable releases. The next successful push to `main` publishes both images with the commit SHA and `main` tags.
-2. Create the DigitalOcean Apps from their respective Docker Hub images using the `main` tags. Configure the web image as a web service and the analysis image as a background worker. Give both apps access to the same MongoDB instance and configure registry access if the images are private.
-3. Set the app IDs and DigitalOcean token, then enable deployments. Each successful push to `main` now publishes the image and waits for its app to redeploy.
+Users can then submit a picture of their plant's leaves for analysis. Our machine learning client uses K-Means clustering to identify the dominant leaf color. Based on the detected color, the application is designed to provide information about the plant's health and recommend care tips to help users maintain healthier plants.
 
-## Run the web app tests
+# Team
 
-From `web-app/`, use Python 3.12 and Pipenv.
+- [Yasmine Ksiyer](https://github.com/yasminek27)
+- [Sofia Matari](https://github.com/sofia-matari)
+- [Yazid Alhamed](https://github.com/Dizay-53)
+- [Coco Ke](https://github.com/LefeiKe)
+- [Isha Zaheer](https://github.com/izz04)
 
-```sh
-pipenv sync --dev
-pipenv run playwright install chromium
-pipenv run python -m pytest tests
+# Containers
+
+Our application consists of 3 main components:
+
+- **Machine Learning Client**: A Python-based service that uses Pillow, NumPy, and scikit-learn to process plant images and identify dominant leaf colors using K-Means clustering.
+- **Web App**: A Flask-based interface where users can create accounts, enter information about their plants, submit photos, and view plant health results and care recommendations.
+- **MongoDB Database**: A database using MongoDB that stores uploaded plant photos, registered user accounts, analysis results, and plant care information.
+
+## Docker Hub Images
+
+- **Web App**: Docker Hub link pending publication.
+- **Machine Learning Client**: Docker Hub link pending publication.
+- **MongoDB**: [Official MongoDB Image](https://hub.docker.com/_/mongo)
+
+# Prior to Configuration
+
+**Make Sure**:
+
+- [***Docker Desktop***](https://www.docker.com/products/docker-desktop/) is installed on your device.
+- You have [***Git***](https://git-scm.com/install/) installed.
+- You have a ***webcam*** or an existing photo of your plant.
+- Docker Desktop is open and running.
+
+Python and MongoDB do not need to be installed separately since they are included in the Docker containers.
+
+# Instructions to Configure
+
+1. Clone the repository.
+
+```bash
+git clone https://github.com/software-students-fall2026/final-project-csiyy.git
 ```
 
-On Linux, use `pipenv run playwright install --with-deps chromium` if Chromium's system dependencies are missing. The browser tests use a local Flask server with mocked MongoDB collections and analysis responses.
+2. Move into the directory.
+
+```bash
+cd final-project-csiyy
+```
+
+3. Open Docker Desktop and make sure it is running.
+
+4. Create a copy of the `.env.example` file in the root directory and rename it `.env`.
+
+5. Generate a Flask secret key to securely manage user sessions and display registration success and error messages.
+
+```bash
+docker run --rm python:3.12-slim python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Copy the generated secret key into your `.env` file.
+
+Your `.env` file should contain:
+
+```env
+SECRET_KEY=your-generated-secret-key
+```
+
+Do not commit your `.env` file or secret key to GitHub. Docker Compose will automatically read the secret key from the `.env` file and configure the MongoDB connection.
+
+6. Compose the containers and build the application.
+
+```bash
+docker compose up --build -d
+```
+
+7. Make sure the containers are running.
+
+```bash
+docker compose ps
+```
+
+8. Populate the database with the leaf color descriptions and plant care recommendations.
+
+```bash
+docker compose exec web-app python -m seed.seed_leaf_colors
+```
+
+You should see the following message:
+
+```text
+Seeded 6 leaf colors into final-project.leaf_colors
+```
+
+9. Verify that the starter data has been imported successfully.
+
+```bash
+docker compose exec mongodb mongosh final-project --eval "db.leaf_colors.countDocuments()"
+```
+
+The expected output is `6`.
+
+10. To create an account and start using the app, go to http://localhost:5001/login.
+
+## Machine Learning Client
+
+To build the machine learning container, run:
+
+```bash
+docker build -t plant-garden-ml ./machine-learning-client
+```
+
+To verify that the image loader is working, run:
+
+```bash
+docker run --rm plant-garden-ml
+```
+
+The expected output is:
+
+```text
+ML image loader ready
+```
+
+The current machine learning container verifies that the image processing module can be imported. Automatic image processing and integration with the database are still in development.
+
+# Instructions for the Web App
+
+1. Go to http://localhost:5001/login in your web browser.
+2. If you are a new user, click **Create an account** and register with a username, email, and password.
+3. Enter your login credentials and click **Log In**.
+4. Once logged in, you will be directed to the garden page.
+5. Enter your plant's name and species.
+6. Select whether your plant is located indoors or outdoors.
+7. Enter information about your plant's watering schedule, sunlight exposure, and fertilizer usage.
+8. Select any health concerns you have noticed about your plant.
+9. Click **Continue to Plant Scanner**.
+10. Submit a picture of your plant's leaves for analysis.
+11. A waiting screen will appear while the image is being analyzed.
+12. Once the analysis is complete, the care guide is designed to display the detected leaf color, information about your plant's health, and recommended care tips.
+
+The final analysis and care guide flow requires the machine learning service to be connected to the database.
+
+# Machine Learning
+
+Our machine learning client uses K-Means clustering to identify the dominant leaf color in an uploaded image.
+
+The image loader supports JPEG, PNG, and WEBP images. Images are converted to RGB and resized before being analyzed.
+
+The analysis identifies the following leaf colors:
+
+- Dark green
+- Pale green
+- Yellow
+- Brown
+
+The machine learning algorithm also calculates the percentage of each recognized leaf color in the image.
+
+# Database
+
+Our app uses **MongoDB 8.0** to store uploaded plant photos, registered user accounts, analysis results, and plant care information.
+
+We have split our database into 4 collections:
+
+| Collection | Purpose |
+|---|---|
+| `photos` | Stores uploaded plant photos and their metadata. |
+| `users` | Stores registered usernames, emails, and securely hashed passwords. |
+| `results` | Stores plant analysis results, detected leaf colors, and analysis status. |
+| `leaf_colors` | Stores leaf color descriptions, plant health information, and care recommendations. |
+
+When a user uploads a photo, the image is stored in the `photos` collection and a pending analysis record is created in the `results` collection.
+
+The analysis record can have one of three statuses: `pending`, `done`, or `failed`.
+
+MongoDB runs in its own Docker container using the official MongoDB image from Docker Hub. A Docker named volume called `mongo-data` provides persistent database storage.
+
+## Starter Data
+
+The `leaf_colors` collection contains the information needed to display plant health descriptions and care recommendations.
+
+The starter data is located in `web-app/seed/leaf_colors.json` and is imported using the `seed_leaf_colors.py` script.
+
+To import the starter data, run:
+
+```bash
+docker compose exec web-app python -m seed.seed_leaf_colors
+```
+
+The database contains the following leaf color categories:
+
+| Leaf Color | Health Status |
+|---|---|
+| Dark green | Healthy |
+| Pale green | Warning |
+| Yellow | Warning |
+| Brown | Critical |
+| Brown edges or tips | Warning |
+| Black spots | Critical |
+
+Each entry contains a description of what the leaf color may indicate and recommended care tips.
+
+The database includes six leaf color categories, while the current machine learning algorithm identifies four of these categories.
+
+# Environment Variables
+
+| Variable | Value | Purpose |
+|---|---|---|
+| `MONGO_URI` | `mongodb://mongodb:27017/` | MongoDB connection address configured through Docker Compose. |
+| `MONGO_DB` | `final-project` | Default name of the database. |
+| `SECRET_KEY` | Randomly generated key | Secures Flask sessions and enables flash messages. |
+
+An example configuration file called `.env.example` is provided in the root directory of the repository.
+
+Each developer must create their own `.env` file and generate a secret key by following the configuration instructions above.
+
+The actual `.env` file is excluded from version control through `.gitignore`.
+
+Any private deployment credentials and required secret configuration instructions will be provided securely to the course administrators by the submission deadline.
+
+# Workflows
+
+We use separate CI/CD workflows to build and test the web application and machine learning client.
+
+| Workflow | File | Purpose |
+|---|---|---|
+| Web App CI/CD | `web-app-ci.yml` | Builds and tests the Flask web application. |
+| ML Service CI/CD | `ml-service-ci.yml` | Builds and tests the machine learning client. |
+| Python Container Pipeline | `python-container-pipeline.yml` | Reusable workflow for formatting, linting, testing, code coverage, container builds, and deployment. |
+
+The workflows use Black to check Python formatting, Pylint to check code quality, and pytest to run automated tests.
+
+Both subsystems are required to maintain at least 80% test coverage.
+
+The CI/CD workflows are also configured to support Docker Hub image publishing and DigitalOcean deployment when the required repository variables and secrets are configured.
+
+# Testing
+
+## Web App
+
+To install the development dependencies:
+
+```bash
+docker compose exec web-app pipenv install --system --dev --deploy
+```
+
+To run the web application unit tests:
+
+```bash
+docker compose exec web-app python -m pytest -v --ignore=tests/test_page_flow.py
+```
+
+To check test coverage:
+
+```bash
+docker compose exec web-app coverage run --source=. --omit='tests/*' -m pytest --ignore=tests/test_page_flow.py
+docker compose exec web-app coverage report --fail-under=80
+```
+
+To check Python formatting:
+
+```bash
+docker compose exec web-app black --check .
+```
+
+To check code quality:
+
+```bash
+docker compose exec -e PYTHONPATH=/app web-app pylint --recursive=y .
+```
+
+## Browser page-flow tests
+
+From `web-app/`, use Python 3.12 and Pipenv:
+
+```bash
+pipenv sync --dev
+pipenv run playwright install chromium
+pipenv run python -m pytest tests/test_page_flow.py
+```
+
+On Linux, use `pipenv run playwright install --with-deps chromium` if Chromium requires system packages. These tests start Flask locally and use mocked MongoDB collections.
+
+# To Stop the App
+
+To stop the running containers:
+
+```bash
+docker compose down
+```
+
+The data stored in MongoDB will remain available the next time the application is started.
+
+To restart the application:
+
+```bash
+docker compose up --build -d
+```

@@ -75,17 +75,16 @@ def test_successful_scan_shows_care_guide(ready_to_upload, live_site, store):
         (WEB_APP / "seed" / "leaf_colors.json").read_text(encoding="utf-8")
     )
     yellow = next(entry for entry in seed if entry["color"] == "yellow")
-    result = {"status": "pending"}
+    store["results"].find_one.return_value = {"status": "pending"}
+    store["leaf_colors"].find_one.return_value = yellow
     results_url = f"{live_site}/results/{PHOTO_ID}"
-    page.route(results_url, lambda route: route.fulfill(json=result))
-    page.route("**/leaf-colors/yellow", lambda route: route.fulfill(json=yellow))
 
     with page.expect_response(results_url) as pending:
         submit_scan(page, live_site)
     assert pending.value.json()["status"] == "pending"
     expect(page).to_have_url(f"{live_site}/waiting.html?image_id={PHOTO_ID}")
     expect(page.get_by_role("heading", name="Checking your plant…")).to_be_visible()
-    result.update(status="done", leaf_color="yellow")
+    store["results"].find_one.return_value = {"status": "done", "leaf_color": "yellow"}
     expect(page).to_have_url(
         f"{live_site}/care-guide.html?image_id={PHOTO_ID}&color=yellow"
     )
@@ -94,14 +93,15 @@ def test_successful_scan_shows_care_guide(ready_to_upload, live_site, store):
     expect(page.get_by_text("Needs attention")).to_be_visible()
     expect(page.get_by_text(yellow["tips"][0], exact=True)).to_be_visible()
     store["photos"].insert_one.assert_called_once()
+    result_query, result_update = store["results"].update_one.call_args.args
+    assert result_query == {"image_id": PHOTO_ID}
+    assert result_update["$setOnInsert"]["status"] == "pending"
 
 
-def test_failed_scan_can_return_to_scanner(ready_to_upload, live_site):
+def test_failed_scan_can_return_to_scanner(ready_to_upload, live_site, store):
     """Keep failed scans on Waiting and give the user a way to retry."""
     page = ready_to_upload
-    page.route(
-        f"**/results/{PHOTO_ID}", lambda route: route.fulfill(json={"status": "failed"})
-    )
+    store["results"].find_one.return_value = {"status": "failed"}
 
     submit_scan(page, live_site)
     expect(page).to_have_url(f"{live_site}/waiting.html?image_id={PHOTO_ID}")

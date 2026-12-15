@@ -1,4 +1,16 @@
+
 services:
+  web-app:
+    build: ./web-app
+    ports:
+      - "5001:5000"
+    environment:
+      SECRET_KEY: ${SECRET_KEY}
+      MONGO_URI: mongodb://mongodb:27017/
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
   mongodb:
     image: mongo:8.0
     volumes:
