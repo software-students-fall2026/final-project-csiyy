@@ -6,6 +6,9 @@ on:
       service_dir:
         required: true
         type: string
+      browser_tests:
+        type: boolean
+        default: false
       dockerhub_image:
         required: false
         type: string
@@ -93,6 +96,11 @@ jobs:
           python -m pip install pipenv
           pipenv verify
           pipenv sync --dev
+
+      - name: Install Chromium for browser tests
+        if: steps.service.outputs.ready == 'true' && inputs.browser_tests
+        working-directory: ${{ inputs.service_dir }}
+        run: pipenv run playwright install --with-deps chromium
 
       - name: Lint and check formatting
         if: steps.service.outputs.ready == 'true'

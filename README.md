@@ -254,16 +254,16 @@ To install the development dependencies:
 docker compose exec web-app pipenv install --system --dev --deploy
 ```
 
-To run the web application tests:
+To run the web application unit tests:
 
 ```bash
-docker compose exec web-app python -m pytest -v
+docker compose exec web-app python -m pytest -v --ignore=tests/test_page_flow.py
 ```
 
 To check test coverage:
 
 ```bash
-docker compose exec web-app coverage run -m pytest
+docker compose exec web-app coverage run --source=. --omit='tests/*' -m pytest --ignore=tests/test_page_flow.py
 docker compose exec web-app coverage report --fail-under=80
 ```
 
@@ -278,6 +278,18 @@ To check code quality:
 ```bash
 docker compose exec -e PYTHONPATH=/app web-app pylint --recursive=y .
 ```
+
+## Browser page-flow tests
+
+From `web-app/`, use Python 3.12 and Pipenv:
+
+```bash
+pipenv sync --dev
+pipenv run playwright install chromium
+pipenv run python -m pytest tests/test_page_flow.py
+```
+
+On Linux, use `pipenv run playwright install --with-deps chromium` if Chromium requires system packages. These tests start Flask locally and use mocked MongoDB collections.
 
 # To Stop the App
 
