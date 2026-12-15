@@ -5,11 +5,19 @@ from types import SimpleNamespace
 
 import pytest
 from bson import ObjectId
+from PIL import Image
 from pymongo.errors import DuplicateKeyError
 from werkzeug.security import check_password_hash
 
 PHOTO_ID = ObjectId("507f1f77bcf86cd799439011")
-PHOTO = b"plant image bytes"
+
+
+def photo_bytes(image_format):
+    """Generate an actual image for upload tests."""
+    buffer = BytesIO()
+    with Image.new("RGB", (2, 2), "green") as image:
+        image.save(buffer, format=image_format)
+    return buffer.getvalue()
 
 
 def test_account_to_scanner(client, store):
@@ -71,46 +79,142 @@ def test_login_rejects_unknown_user(client, store):
     assert b"Wrong username or password" in response.data
 
 
-def test_upload_retrieve_and_delete_photo(client, store):
-    """Keep the saved photo ID and MIME type consistent across the API."""
+@pytest.mark.parametrize(
+    ("image_format", "mimetype"),
+    [("JPEG", "image/jpeg"), ("PNG", "image/png"), ("WEBP", "image/webp")],
+)
+def test_upload_retrieve_and_delete_photo(
+    signed_in_client, store, owner_id, image_format, mimetype
+):
+    """Use the signed-in owner and the image's verified type."""
     photos = store["photos"]
     photos.insert_one.return_value = SimpleNamespace(inserted_id=PHOTO_ID)
-    response = client.post("/upload", data={"photo": (BytesIO(PHOTO), "plant.jpg")})
+    image_data = photo_bytes(image_format)
+    response = signed_in_client.post(
+        "/upload",
+        data={
+            "photo": (BytesIO(image_data), "plant.jpg", "image/gif"),
+            "owner_id": "client-supplied-owner",
+        },
+    )
     assert response.status_code == 201
     assert response.json["image_id"] == str(PHOTO_ID)
     saved = photos.insert_one.call_args.args[0]
-    assert bytes(saved["image"]) == PHOTO
+    assert bytes(saved["image"]) == image_data
+    assert saved["owner_id"] == owner_id
 
     photos.find_one.return_value = saved
-    retrieved = client.get(f"/photo/{PHOTO_ID}")
+    retrieved = signed_in_client.get(f"/photo/{PHOTO_ID}")
     assert retrieved.status_code == 200
-    assert retrieved.mimetype == "image/jpeg"
-    assert retrieved.data == PHOTO
+    assert retrieved.mimetype == mimetype
+    assert retrieved.data == image_data
+    assert retrieved.headers["X-Content-Type-Options"] == "nosniff"
+    assert retrieved.headers["Cache-Control"] == "no-store"
+    photos.find_one.assert_called_once_with(
+        {"_id": PHOTO_ID, "owner_id": owner_id}, None
+    )
 
     photos.delete_one.return_value = SimpleNamespace(deleted_count=1)
-    assert client.delete(f"/photo/{PHOTO_ID}").status_code == 200
-    photos.delete_one.assert_called_once_with({"_id": PHOTO_ID})
+    assert signed_in_client.delete(f"/photo/{PHOTO_ID}").status_code == 200
+    photos.delete_one.assert_called_once_with({"_id": PHOTO_ID, "owner_id": owner_id})
+    store["results"].delete_one.assert_called_once_with({"image_id": PHOTO_ID})
 
 
-def test_upload_rejects_missing_or_empty_photo(client, store):
+def test_upload_rejects_missing_or_empty_photo(signed_in_client, store):
     """Reject both missing parts and empty file contents."""
-    assert client.post("/upload").status_code == 400
-    empty = client.post("/upload", data={"photo": (BytesIO(), "plant.jpg")})
+    assert signed_in_client.post("/upload").status_code == 400
+    empty = signed_in_client.post("/upload", data={"photo": (BytesIO(), "plant.jpg")})
     assert empty.status_code == 400
     assert empty.json["error"] == "Empty image"
     store["photos"].insert_one.assert_not_called()
 
 
-def test_missing_and_invalid_photos_return_404(client, store):
+def test_missing_and_invalid_photos_return_404(signed_in_client, store, owner_id):
     """Return 404 whether the ID is invalid or the document does not exist."""
     photos = store["photos"]
     photos.find_one.return_value = None
     photos.delete_one.return_value = SimpleNamespace(deleted_count=0)
     for image_id in ("invalid", PHOTO_ID):
-        assert client.get(f"/photo/{image_id}").status_code == 404
-        assert client.delete(f"/photo/{image_id}").status_code == 404
-    photos.find_one.assert_called_once_with({"_id": PHOTO_ID})
-    photos.delete_one.assert_called_once_with({"_id": PHOTO_ID})
+        assert signed_in_client.get(f"/photo/{image_id}").status_code == 404
+        assert signed_in_client.delete(f"/photo/{image_id}").status_code == 404
+    photos.find_one.assert_called_once_with(
+        {"_id": PHOTO_ID, "owner_id": owner_id}, None
+    )
+    photos.delete_one.assert_called_once_with({"_id": PHOTO_ID, "owner_id": owner_id})
+
+
+def test_photo_and_result_routes_require_login(client, store):
+    """Reject anonymous requests before accessing photo or result data."""
+    assert client.post("/upload").status_code == 401
+    assert client.get(f"/photo/{PHOTO_ID}").status_code == 401
+    assert client.delete(f"/photo/{PHOTO_ID}").status_code == 401
+    assert client.get(f"/results/{PHOTO_ID}").status_code == 401
+    store["photos"].insert_one.assert_not_called()
+    store["photos"].find_one.assert_not_called()
+    store["photos"].delete_one.assert_not_called()
+    store["results"].find_one.assert_not_called()
+
+
+@pytest.mark.parametrize("has_owner", [True, False], ids=["other-user", "ownerless"])
+def test_users_cannot_access_other_or_ownerless_photos(
+    signed_in_client, store, has_owner
+):
+    """Return 404 for another user's photo and for legacy unowned photos."""
+    photo = {"_id": PHOTO_ID, "image": b"saved photo", "file_type": "image/jpeg"}
+    if has_owner:
+        photo["owner_id"] = ObjectId("507f1f77bcf86cd799439013")
+
+    def matches(query):
+        return all(photo.get(key) == value for key, value in query.items())
+
+    store["photos"].find_one.side_effect = lambda query, _projection: (
+        photo if matches(query) else None
+    )
+    store["photos"].delete_one.side_effect = lambda query: SimpleNamespace(
+        deleted_count=int(matches(query))
+    )
+    assert signed_in_client.get(f"/photo/{PHOTO_ID}").status_code == 404
+    assert signed_in_client.get(f"/results/{PHOTO_ID}").status_code == 404
+    assert signed_in_client.delete(f"/photo/{PHOTO_ID}").status_code == 404
+    store["results"].find_one.assert_not_called()
+    store["results"].delete_one.assert_not_called()
+
+
+@pytest.mark.parametrize("image_kind", ["nonimage", "unsupported", "truncated"])
+def test_reject_invalid_image_data(signed_in_client, store, image_kind):
+    """Reject invalid content even when the upload claims it is a JPEG."""
+    contents = {
+        "nonimage": b"plain text",
+        "unsupported": photo_bytes("GIF"),
+        "truncated": photo_bytes("JPEG")[:-30],
+    }
+    response = signed_in_client.post(
+        "/upload", data={"photo": (BytesIO(contents[image_kind]), "plant.jpg")}
+    )
+    assert response.status_code == 400
+    store["photos"].insert_one.assert_not_called()
+    store["results"].update_one.assert_not_called()
+
+
+@pytest.mark.parametrize("size", [10 * 1024 * 1024 + 1, 11 * 1024 * 1024])
+def test_upload_rejects_oversized_requests(signed_in_client, store, size):
+    """Apply limits to both the file bytes and the complete multipart body."""
+    response = signed_in_client.post(
+        "/upload", data={"photo": (BytesIO(b"x" * size), "plant.jpg")}
+    )
+    assert response.status_code == 413
+    store["photos"].insert_one.assert_not_called()
+    store["results"].update_one.assert_not_called()
+
+
+def test_upload_rejects_large_pixel_count(signed_in_client, store, monkeypatch):
+    """Reject a small file when its decoded dimensions exceed the pixel limit."""
+    monkeypatch.setattr("photos.MAX_PHOTO_PIXELS", 3)
+    response = signed_in_client.post(
+        "/upload", data={"photo": (BytesIO(photo_bytes("PNG")), "plant.png")}
+    )
+    assert response.status_code == 400
+    store["photos"].insert_one.assert_not_called()
 
 
 def test_garden_page(client):

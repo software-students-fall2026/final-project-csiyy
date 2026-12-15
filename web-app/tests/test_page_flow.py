@@ -24,6 +24,7 @@ def live_site_fixture(app, store):
         "password_hash": generate_password_hash("test-only"),
     }
     store["photos"].insert_one.return_value = SimpleNamespace(inserted_id=PHOTO_ID)
+    store["photos"].find_one.return_value = {"_id": PHOTO_ID}
     server = make_server("127.0.0.1", 0, app)
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()

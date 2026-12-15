@@ -4,6 +4,8 @@ from importlib import import_module
 from unittest.mock import MagicMock, Mock
 
 import pytest
+from bson import ObjectId
+from werkzeug.security import generate_password_hash
 
 
 @pytest.fixture(scope="session", name="collections")
@@ -26,8 +28,8 @@ def app_fixture(collections):
     return application
 
 
-@pytest.fixture
-def store(collections):
+@pytest.fixture(name="store")
+def store_fixture(collections):
     """Clear configured database results between requests in different tests."""
     for collection in collections.values():
         collection.reset_mock(return_value=True, side_effect=True)
@@ -35,3 +37,22 @@ def store(collections):
     collections["results"].delete_one.return_value = Mock(deleted_count=1)
 
     return collections
+
+
+@pytest.fixture(name="owner_id")
+def owner_id_fixture():
+    """Identify the signed-in test account."""
+    return ObjectId("507f1f77bcf86cd799439012")
+
+
+@pytest.fixture
+def signed_in_client(client, store, owner_id):
+    """Sign in through Flask before exercising protected endpoints."""
+    store["users"].find_one.return_value = {
+        "_id": owner_id,
+        "username": "fern",
+        "password_hash": generate_password_hash("test-only"),
+    }
+    response = client.post("/login", data={"username": "fern", "password": "test-only"})
+    assert response.location == "/garden"
+    return client

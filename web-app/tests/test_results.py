@@ -132,28 +132,34 @@ def test_invalid_image_id(results_module, store):
         ("failed", None),
     ],
 )
-def test_results_route(client, store, status, color):
+def test_results_route(signed_in_client, store, owner_id, status, color):
     """Check the response for each analysis status."""
+    store["photos"].find_one.return_value = {"_id": PHOTO_ID}
     store["results"].find_one.return_value = {
         "image_id": PHOTO_ID,
         "status": status,
         "leaf_color": color,
     }
 
-    response = client.get(f"/results/{PHOTO_ID}")
+    response = signed_in_client.get(f"/results/{PHOTO_ID}")
 
     assert response.status_code == 200
     assert response.json["image_id"] == str(PHOTO_ID)
     assert response.json["status"] == status
     assert response.json["leaf_color"] == color
+    assert response.headers["Cache-Control"] == "no-store"
+    store["photos"].find_one.assert_called_once_with(
+        {"_id": PHOTO_ID, "owner_id": owner_id}, {"_id": 1}
+    )
 
 
-def test_missing_results_route(client, store):
+def test_missing_results_route(signed_in_client, store):
     """Return 404 for missing or invalid results."""
+    store["photos"].find_one.return_value = {"_id": PHOTO_ID}
     store["results"].find_one.return_value = None
 
-    assert client.get(f"/results/{PHOTO_ID}").status_code == 404
-    assert client.get("/results/invalid").status_code == 404
+    assert signed_in_client.get(f"/results/{PHOTO_ID}").status_code == 404
+    assert signed_in_client.get("/results/invalid").status_code == 404
 
 
 def test_leaf_color_details(client, store):
