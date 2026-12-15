@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Care Guide</title>
+    <link rel="stylesheet" href="care-guide.css">
+    <script src="care-guide.js" defer></script>
+</head>
+<body>
+    <main class="care-guide">
+        <a class="back-link" href="garden.html">Back to My Garden</a>
+        <header>
+            <h1>Care Guide</h1>
+            <p id="guide-status" role="status">Loading your plant's care guide…</p>
+        </header>
+
+        <section id="result-card" class="result-card" hidden>
+            <div class="result-top">
+                <span id="color-swatch" class="color-swatch" aria-hidden="true"></span>
+                <div>
+                    <p class="result-label">Leaf color</p>
+                    <h2 id="color-label"></h2>
+                </div>
+                <span id="health-badge" class="health-badge"></span>
+            </div>
+            <p id="color-meaning" class="meaning"></p>
+
+            <h3>What to do</h3>
+            <ol id="care-tips" class="tips"></ol>
+        </section>
+
+        <div class="actions">
+            <a class="button" href="scanner.html">Scan Another Leaf</a>
+            <a class="button secondary" href="garden.html">My Garden</a>
+        </div>
+    </main>
+</body>
+</html>
