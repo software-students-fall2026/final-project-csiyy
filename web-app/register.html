@@ -9,6 +9,9 @@
 <body>
     <div class="reg-page">
         <h1>Create your account</h1>
+        {% for message in get_flashed_messages() %}
+            <p role="alert">{{ message }}</p>
+        {% endfor %}
 
         <form class="reg-form" action="/api/register" method="POST">
             <input

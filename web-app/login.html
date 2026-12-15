@@ -9,6 +9,12 @@
 <body>
     <div class="log-page">
         <h1>Welcome to Plant Garden</h1>
+        {% if error %}
+            <p role="alert">{{ error }}</p>
+        {% endif %}
+        {% for message in get_flashed_messages() %}
+            <p role="status">{{ message }}</p>
+        {% endfor %}
         <img src="logo/plant.png">
         <form class="log-form" method="POST" action="/login">
             <input type="text" name="username" placeholder="Username" class="log-input" required />

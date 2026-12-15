@@ -28,10 +28,7 @@ login_manager.login_view = "login"
 app.register_blueprint(register_bp)
 app.register_blueprint(login_bp)
 
-PAGE_ASSETS = (
-    "garden.css,scanner.css,scanner.js,login.css,"
-    "register.css"
-)
+PAGE_ASSETS = "garden.css,scanner.css,scanner.js,login.css,register.css"
 
 
 @login_manager.user_loader
@@ -51,6 +48,7 @@ def home():
     return redirect(url_for("login"))
 
 
+@app.get("/scanner.html")
 @app.get("/scanner")
 def scanner():
     """Render the scanner page."""
@@ -75,10 +73,12 @@ def page_asset(filename):
     return send_from_directory(app.template_folder, filename)
 
 
+@app.get("/garden.html")
 @app.get("/garden")
-def waiting():
+def garden():
     """Render the garden page."""
     return render_template("garden.html", image_id=request.args.get("image_id", ""))
+
 
 @app.route("/upload", methods=["POST"])
 def upload():
