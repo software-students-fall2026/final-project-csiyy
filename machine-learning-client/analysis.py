@@ -14,7 +14,7 @@ def classify_color(rgb):
     if red > 1.15 * green and green > 1.15 * blue:
         return "brown"
 
-    if red >= 0.8 * green and green > 1.35 * blue and red > 110:
+    if red >= 0.95 * green and green > 1.35 * blue and red > 110:
         return "yellow"
 
     if green > 1.15 * red and green > 1.15 * blue:
