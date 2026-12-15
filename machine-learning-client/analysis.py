@@ -4,6 +4,7 @@ import numpy as np
 from sklearn.cluster import KMeans
 
 from image_loader import load_image
+from leaf_patterns import detect_leaf_pattern
 
 
 def classify_color(rgb):
@@ -51,9 +52,10 @@ def analyze_image(image_data):
         raise ValueError("No recognizable leaf colors")
 
     total = sum(totals.values())
+    pattern = detect_leaf_pattern(image)
 
     return {
-        "dominant_color": max(totals, key=totals.get),
+        "dominant_color": pattern or max(totals, key=totals.get),
         "color_percentages": {
             color: round(amount / total * 100, 2) for color, amount in totals.items()
         },
