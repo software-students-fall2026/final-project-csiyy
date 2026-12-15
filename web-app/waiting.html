@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Checking Your Plant</title>
+    <link rel="stylesheet" href="waiting.css">
+    <script src="waiting.js" defer></script>
+</head>
+<body>
+    <main class="waiting">
+        <section class="waiting-card" aria-live="polite">
+            <div class="leaf-loader" aria-hidden="true">
+                <span class="leaf"></span>
+                <span class="ring"></span>
+            </div>
+            <h1 id="waiting-title">Checking your plant…</h1>
+            <p id="waiting-status" role="status">Looking at the color of your leaf.</p>
+            <div class="actions">
+                <button id="retry" type="button" hidden>Keep Waiting</button>
+                <a id="scan-again" class="secondary" href="scanner.html" hidden>Try Another Photo</a>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
