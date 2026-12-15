@@ -15,6 +15,7 @@ pylint = "==4.1.4"
 pytest = "*"
 pytest-flask = "*"
 coverage = "*"
+pytest-playwright = "==0.8.0"
 
 [requires]
 python_version = "3.12"

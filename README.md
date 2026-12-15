@@ -21,3 +21,15 @@ Both workflows run on pull requests targeting `main` and on pushes to `main`. Th
 1. Create both Docker Hub repositories, configure the Docker Hub variables and token, and enable releases. The next successful push to `main` publishes both images with the commit SHA and `main` tags.
 2. Create the DigitalOcean Apps from their respective Docker Hub images using the `main` tags. Configure the web image as a web service and the analysis image as a background worker. Give both apps access to the same MongoDB instance and configure registry access if the images are private.
 3. Set the app IDs and DigitalOcean token, then enable deployments. Each successful push to `main` now publishes the image and waits for its app to redeploy.
+
+## Run the web app tests
+
+From `web-app/`, use Python 3.12 and Pipenv.
+
+```sh
+pipenv sync --dev
+pipenv run playwright install chromium
+pipenv run python -m pytest tests
+```
+
+On Linux, use `pipenv run playwright install --with-deps chromium` if Chromium's system dependencies are missing. The browser tests use a local Flask server with mocked MongoDB collections and analysis responses.

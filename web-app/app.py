@@ -28,7 +28,18 @@ login_manager.login_view = "login"
 app.register_blueprint(register_bp)
 app.register_blueprint(login_bp)
 
-PAGE_ASSETS = "garden.css,scanner.css,scanner.js,login.css,register.css"
+PAGE_ASSETS = (
+    "garden.css",
+    "scanner.css",
+    "scanner.js",
+    "login.css",
+    "register.css",
+    "waiting.css",
+    "waiting.js",
+    "care-guide.css",
+    "care-guide.js",
+)
+PAGE_ASSET_CHOICES = ",".join(map(repr, PAGE_ASSETS))
 
 
 @login_manager.user_loader
@@ -67,9 +78,10 @@ def register():
     return render_template("register.html")
 
 
-@app.get(f"/<any({PAGE_ASSETS}):filename>")
+@app.get("/logo/plant.png", defaults={"filename": "logo/plant.png"})
+@app.get(f"/<any({PAGE_ASSET_CHOICES}):filename>")
 def page_asset(filename):
-    """Serve the CSS and JavaScript for each page."""
+    """Serve the allowed page assets."""
     return send_from_directory(app.template_folder, filename)
 
 
@@ -78,6 +90,18 @@ def page_asset(filename):
 def garden():
     """Render the garden page."""
     return render_template("garden.html", image_id=request.args.get("image_id", ""))
+
+
+@app.get("/waiting.html")
+def waiting():
+    """Render the analysis waiting page."""
+    return render_template("waiting.html")
+
+
+@app.get("/care-guide.html")
+def care_guide():
+    """Render the plant care guide."""
+    return render_template("care-guide.html")
 
 
 @app.route("/upload", methods=["POST"])
