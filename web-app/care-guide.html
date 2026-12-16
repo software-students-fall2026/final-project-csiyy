@@ -16,15 +16,23 @@
         </header>
 
         <section id="result-card" class="result-card" hidden>
+            <div id="photo-preview" class="photo-preview" hidden>
+                <img id="uploaded-photo" alt="Your scanned plant">
+                <p>Your scanned leaf</p>
+            </div>
             <div class="result-top">
                 <span id="color-swatch" class="color-swatch" aria-hidden="true"></span>
                 <div>
-                    <p class="result-label">Leaf color</p>
+                    <p class="result-label">Dominant leaf color</p>
                     <h2 id="color-label"></h2>
                 </div>
                 <span id="health-badge" class="health-badge"></span>
             </div>
             <p id="color-meaning" class="meaning"></p>
+            <div id="pattern-section" class="pattern-section" hidden>
+                <p class="result-label">Additional findings</p>
+                <div id="detected-patterns"></div>
+            </div>
 
             <h3>What to do</h3>
             <ol id="care-tips" class="tips"></ol>

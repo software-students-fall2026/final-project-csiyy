@@ -4,7 +4,7 @@ import numpy as np
 from sklearn.cluster import KMeans
 
 from image_loader import load_image
-from leaf_patterns import detect_leaf_pattern
+from leaf_patterns import detect_leaf_patterns
 
 
 def classify_color(rgb):
@@ -21,6 +21,21 @@ def classify_color(rgb):
         return "dark_green" if green < 145 else "pale_green"
 
     return None
+
+
+def get_additional_colors(totals, base_color):
+    """Identify significant secondary leaf colors."""
+    total = sum(totals.values())
+
+    return [
+        color
+        for color, amount in totals.items()
+        if color != base_color
+        and (
+            (color == "yellow" and amount / total >= 0.15)
+            or (color == "brown" and amount / total >= 0.30)
+        )
+    ]
 
 
 def analyze_image(image_data):
@@ -52,10 +67,14 @@ def analyze_image(image_data):
         raise ValueError("No recognizable leaf colors")
 
     total = sum(totals.values())
-    pattern = detect_leaf_pattern(image)
+    base_color = max(totals, key=totals.get)
+    patterns = detect_leaf_patterns(image)
 
     return {
-        "dominant_color": pattern or max(totals, key=totals.get),
+        "dominant_color": patterns[0] if patterns else base_color,
+        "base_color": base_color,
+        "patterns": patterns,
+        "additional_colors": get_additional_colors(totals, base_color),
         "color_percentages": {
             color: round(amount / total * 100, 2) for color, amount in totals.items()
         },
