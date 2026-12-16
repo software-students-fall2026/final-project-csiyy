@@ -11,6 +11,10 @@ We created Plant Garden, a web application that helps users better understand th
 
 Users can then submit a picture of their plant's leaves for analysis. Our machine learning client uses K-Means clustering to identify the dominant leaf color. Based on the detected color, the application is designed to provide information about the plant's health and recommend care tips to help users maintain healthier plants.
 
+# Live Deployment
+
+The app is deployed on DigitalOcean: https://starfish-app-x6p8t.ondigitalocean.app
+
 # Team
 
 - [Yasmine Ksiyer](https://github.com/yasminek27)
@@ -29,8 +33,8 @@ Our application consists of 3 main components:
 
 ## Docker Hub Images
 
-- **Web App**: Docker Hub link pending publication.
-- **Machine Learning Client**: Docker Hub link pending publication.
+- **Web App**: [dizay53/plant-garden-web](https://hub.docker.com/r/dizay53/plant-garden-web)
+- **Machine Learning Client**: [dizay53/plant-garden-ml](https://hub.docker.com/r/dizay53/plant-garden-ml)
 - **MongoDB**: [Official MongoDB Image](https://hub.docker.com/_/mongo)
 
 # Prior to Configuration
@@ -250,7 +254,7 @@ The workflows use Black to check Python formatting, Pylint to check code quality
 
 Both subsystems are required to maintain at least 80% test coverage.
 
-The CI/CD workflows are also configured to support Docker Hub image publishing and DigitalOcean deployment when the required repository variables and secrets are configured.
+On every push to `main`, each workflow also publishes its image to Docker Hub (tagged `main` and with the commit SHA) and deploys it to DigitalOcean App Platform.
 
 # Testing
 
