@@ -41,6 +41,9 @@ def process_next(database):
         update = {
             "status": "done",
             "leaf_color": analysis["dominant_color"],
+            "base_color": analysis.get("base_color", analysis["dominant_color"]),
+            "patterns": analysis.get("patterns", []),
+            "additional_colors": analysis.get("additional_colors", []),
         }
 
     except (ValueError, KeyError, TypeError, OSError) as error:

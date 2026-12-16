@@ -9,7 +9,7 @@
 
 We created Plant Garden, a web application that helps users better understand their plants and their care needs. Users can create a plant profile by entering information about their plant, including its species, watering schedule, sunlight exposure, fertilizer usage, and any health concerns.
 
-Users can then submit a picture of their plant's leaves for analysis. Our machine learning client uses K-Means clustering to identify the dominant leaf color. Based on the detected color, the application is designed to provide information about the plant's health and recommend care tips to help users maintain healthier plants.
+Users can then submit a picture of their plant's leaves for analysis. Our machine learning client combines K-Means clustering with spatial image analysis to identify dominant leaf colors, additional discoloration, and patterns such as brown edges and black spots. The Care Guide displays the uploaded photograph, detected conditions, individual health status indicators, and corresponding plant care recommendations. Multiple conditions can be displayed simultaneously.
 
 # Live Deployment
 
@@ -27,9 +27,11 @@ The app is deployed on DigitalOcean: https://starfish-app-x6p8t.ondigitalocean.a
 
 Our application consists of 3 main components:
 
-- **Machine Learning Client**: A Python-based background service that uses Pillow, NumPy, and scikit-learn to process plant images through K-Means clustering and spatial discoloration detection. It uses PyMongo to retrieve pending analysis requests and store results in MongoDB.
+- **Machine Learning Client**: A Python-based background service that uses Pillow, NumPy, and scikit-learn to process plant images through K-Means clustering, connected-component analysis, and spatial discoloration detection. It supports multiple-condition classification and uses PyMongo to retrieve pending analysis requests and store results in MongoDB.
 - **Web App**: A Flask-based interface where users can create accounts, enter information about their plants, submit photos, and view plant health results and care recommendations.
 - **MongoDB Database**: A database using MongoDB that stores uploaded plant photos, registered user accounts, analysis results, and plant care information.
+
+The web application is served through Gunicorn using a threaded worker configuration to support concurrent requests for page assets, uploaded photographs, analysis results, and care recommendations.
 
 ## Docker Hub Images
 
@@ -124,7 +126,7 @@ The machine learning client starts automatically when the application is launche
 docker compose up --build -d
 ```
 
-The client continuously checks MongoDB for pending analysis requests, processes uploaded plant photos, and stores the detected leaf color and analysis status in the database.
+The client continuously checks MongoDB for pending analysis requests, processes uploaded plant photos, and stores the dominant leaf color, additional detected colors, discoloration patterns, and analysis status in the database.
 
 To monitor the machine learning client, run:
 
@@ -151,32 +153,57 @@ INFO:__main__:ML worker started
 9. Click **Continue to Plant Scanner**.
 10. Submit a picture of your plant's leaves for analysis.
 11. A waiting screen will appear while the image is being analyzed.
-12. Once the analysis is complete, the care guide displays the detected leaf color, information about your plant's health, and recommended care tips.
+12. Once the analysis is complete, the Care Guide displays the uploaded photograph, dominant leaf color, additional findings, individual health status indicators, and recommended care tips.
 
 Sign in to upload, view, or delete a photo or view its analysis result. Only the uploading account can access the photo and result. Photos uploaded before ownership was recorded are inaccessible. The server accepts JPEG, PNG, and WebP images up to 10 MB and 20 megapixels.
 
 # Machine Learning
 
-Our machine learning client uses K-Means clustering to identify dominant leaf colors and spatial image analysis to detect discoloration patterns.
+Our machine learning client combines K-Means clustering with spatial image analysis to identify leaf colors and discoloration patterns.
 
-The image loader supports JPEG, PNG, and WebP images. Images are converted to RGB and resized before being analyzed.
+## Image Preprocessing
 
-The analysis supports six leaf color categories:
+The image loader supports JPEG, PNG, and WebP images. Images are converted to RGB and resized before analysis to reduce computational cost.
+
+## Color Analysis
+
+K-Means clustering identifies dominant colors in the photograph. The algorithm calculates the percentage of each recognized color and determines the dominant leaf color. Significant additional yellow or brown coloration may also be reported.
+
+The following leaf colors are supported:
 
 - Dark green
-- Pale green
+- Pale or light green
 - Yellow
 - Brown
-- Brown edges or tips
-- Black spots
 
-The machine learning algorithm also calculates the percentage of each recognized leaf color in the image.
+## Spatial Pattern Detection
+
+The algorithm uses pixel color masks and spatial analysis to identify two additional discoloration patterns:
+
+- **Brown edges or tips:** Detected by examining brown coloration along estimated leaf boundaries and its contact with surrounding leaf tissue.
+- **Black spots:** Detected using connected-component analysis, surrounding leaf tissue, aspect ratio, fill ratio, and circularity measurements to distinguish compact dark regions from elongated markings.
+
+## Multiple-Condition Analysis
+
+The application supports multiple findings within a single photograph. For example, a plant may have yellow leaves with black spots or green leaves with brown edges.
+
+The Care Guide displays:
+
+- The original uploaded photograph
+- The dominant leaf color
+- Additional detected colors and discoloration patterns
+- Individual health status indicators
+- Corresponding plant care recommendations
 
 The ML worker continuously checks MongoDB for pending analysis requests, retrieves the corresponding photos, and stores the analysis results in the database.
 
-Classification results are estimates based on visible leaf colors and spatial patterns rather than diagnoses of specific plant diseases. The current algorithm does not account for plant species or user-provided plant care information. Lighting, shadows, complex backgrounds, and natural leaf coloration may affect accuracy.
+## Limitations
 
-For best results, photograph a leaf in even lighting against a plain background. These limitations are also communicated to users through a disclaimer on the Care Guide page.
+Classification results are estimates based on visible colors and spatial patterns rather than diagnoses of specific plant diseases.
+
+The current algorithm does not account for plant species or user-provided plant care information. It does not fully separate leaves from their surroundings, so lighting, shadows, complex backgrounds, overlapping leaves, and natural leaf coloration may affect accuracy. Both false-positive and false-negative results are possible.
+
+For best results, photograph the plant's leaves in even lighting against a plain background. These limitations are also communicated to users through a disclaimer on the Care Guide page.
 
 # Database
 
@@ -188,12 +215,23 @@ We have split our database into 4 collections:
 |---|---|
 | `photos` | Stores uploaded plant photos and their metadata. |
 | `users` | Stores registered usernames, emails, and securely hashed passwords. |
-| `results` | Stores plant analysis results, detected leaf colors, and analysis status. |
+| `results` | Stores the dominant leaf color, additional colors, detected discoloration patterns, and analysis status. |
 | `leaf_colors` | Stores leaf color descriptions, plant health information, and care recommendations. |
 
 When a user uploads a photo, the image is stored in the `photos` collection and a pending analysis record is created in the `results` collection.
 
 The analysis record can have one of three statuses: `pending`, `done`, or `failed`.
+
+Completed analysis records include the following classification fields:
+
+| Field | Purpose |
+|---|---|
+| `leaf_color` | Primary classification retained for backward compatibility. |
+| `base_color` | Dominant leaf color identified through K-Means clustering. |
+| `additional_colors` | Additional significant leaf colors. |
+| `patterns` | Detected spatial discoloration patterns. |
+
+The six existing leaf color reference records are reused to provide descriptions and recommendations for multiple detected conditions. No additional database seeding is required for this feature when the six reference records are already present.
 
 MongoDB runs in its own Docker container using the official MongoDB image from Docker Hub. A Docker named volume called `mongo-data` provides persistent database storage.
 

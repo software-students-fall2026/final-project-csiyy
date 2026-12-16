@@ -166,3 +166,26 @@ def test_dark_green_shadows():
     draw.ellipse((40, 40, 55, 55), fill=(14, 37, 2))
 
     assert detect_leaf_pattern(image) is None
+
+
+def test_dark_leaf_stripes():
+    """Do not mistake elongated markings for black spots."""
+    image = create_leaf()
+    draw = ImageDraw.Draw(image)
+
+    draw.rectangle((30, 25, 33, 70), fill=BLACK)
+    draw.rectangle((45, 25, 48, 70), fill=BLACK)
+    draw.rectangle((60, 25, 63, 70), fill=BLACK)
+
+    assert detect_leaf_pattern(image) is None
+
+
+def test_round_black_spots():
+    """Recognize compact circular dark spots."""
+    image = create_leaf()
+    draw = ImageDraw.Draw(image)
+
+    draw.ellipse((30, 30, 42, 42), fill=BLACK)
+    draw.ellipse((50, 50, 65, 65), fill=BLACK)
+
+    assert detect_leaf_pattern(image) == "black_spots"

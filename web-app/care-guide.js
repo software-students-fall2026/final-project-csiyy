@@ -9,9 +9,21 @@ const colorLabel = document.querySelector("#color-label");
 const healthBadge = document.querySelector("#health-badge");
 const meaning = document.querySelector("#color-meaning");
 const tipsList = document.querySelector("#care-tips");
+const patternSection = document.querySelector("#pattern-section");
+const detectedPatterns = document.querySelector("#detected-patterns");
 
 const params = new URLSearchParams(window.location.search);
 const imageId = params.get("image_id")?.trim();
+const photoPreview = document.querySelector("#photo-preview");
+const uploadedPhoto = document.querySelector("#uploaded-photo");
+
+if (imageId) {
+    uploadedPhoto.onload = () => {
+        photoPreview.hidden = false;
+    };
+
+    uploadedPhoto.src = `/photo/${encodeURIComponent(imageId)}`;
+}
 
 // leaf shape colors for each entry in leaf_colors.json
 const swatchColors = {
@@ -43,42 +55,150 @@ async function getJson(url) {
     return response.json();
 }
 
-async function findColor() {
-    const fromLink = params.get("color")?.trim();
-    if (fromLink) return fromLink;
-    if (!imageId) return null;
+async function findColors() {
+    if (!imageId) {
+        const color = params.get("color")?.trim();
+        return color ? [color] : [];
+    }
 
-    const result = await getJson(`/results/${encodeURIComponent(imageId)}`);
-    return result.status === "done" ? result.leaf_color : null;
+    const result = await getJson(
+        `/results/${encodeURIComponent(imageId)}`
+    );
+
+    if (result.status !== "done") {
+        return [];
+    }
+
+    const colors = [
+        result.base_color || result.leaf_color,
+        ...(result.additional_colors || []),
+        ...(result.patterns || [])
+    ];
+
+    return [...new Set(colors.filter(Boolean))];
 }
 
-function showGuide(entry) {
-    swatch.style.background = swatchColors[entry.color] || swatchColors.dark_green;
+function showGuide(entries) {
+    const entry = entries[0];
+
+    // Display the dominant leaf color.
+    swatch.style.background =
+        swatchColors[entry.color] || swatchColors.dark_green;
+
     colorLabel.textContent = entry.label;
-    healthBadge.textContent = statusText[entry.status] || entry.status;
-    healthBadge.className = `health-badge ${entry.status}`;
     meaning.textContent = entry.meaning;
-    tipsList.replaceChildren(...entry.tips.map(tip => {
+
+    // Determine the overall health status.
+    const severity = {
+        healthy: 0,
+        warning: 1,
+        critical: 2
+    };
+
+    let overallStatus = entry.status;
+
+    for (const condition of entries) {
+        if (severity[condition.status] > severity[overallStatus]) {
+            overallStatus = condition.status;
+        }
+    }
+
+    healthBadge.textContent = entry.status === "healthy"
+        ? "Normal color"
+        : statusText[entry.status];
+
+    healthBadge.className = `health-badge ${entry.status}`;
+
+    if (entry.status === "healthy" && overallStatus !== "healthy") {
+        meaning.textContent =
+            "This leaf color is generally associated with healthy tissue.";
+    }
+
+    // Display additional discoloration patterns.
+    detectedPatterns.replaceChildren();
+
+    for (const pattern of entries.slice(1)) {
+        const item = document.createElement("div");
+        item.className = "pattern-item";
+
+        const top = document.createElement("div");
+        top.className = "pattern-top";
+
+        const patternSwatch = document.createElement("span");
+        patternSwatch.className = "color-swatch";
+        patternSwatch.style.background = swatchColors[pattern.color];
+
+        const label = document.createElement("h2");
+        label.textContent = pattern.label;
+
+        const description = document.createElement("p");
+        description.className = "meaning";
+        description.textContent = pattern.meaning;
+
+        const badge = document.createElement("span");
+
+        badge.className = `health-badge ${pattern.status}`;
+        badge.textContent = statusText[pattern.status];
+
+        top.append(patternSwatch, label, badge);
+        item.append(top, description);
+
+        detectedPatterns.appendChild(item);
+    }
+
+    patternSection.hidden = entries.length <= 1;
+
+    // Prioritize care tips for abnormal conditions.
+    const concerns = entries.filter(
+        condition => condition.status !== "healthy"
+    );
+
+    const relevantEntries = concerns.length > 0
+        ? concerns
+        : entries;
+
+    const tips = new Set();
+
+    for (const condition of relevantEntries) {
+        for (const tip of condition.tips) {
+            tips.add(tip);
+        }
+    }
+
+    tipsList.replaceChildren();
+
+    for (const tip of tips) {
         const item = document.createElement("li");
         item.textContent = tip;
-        return item;
-    }));
+        tipsList.appendChild(item);
+    }
 
-    statusMessage.textContent = entry.status === "healthy"
+    statusMessage.textContent = overallStatus === "healthy"
         ? "Good news, your plant looks healthy."
         : "Here's what your plant needs.";
+
     resultCard.hidden = false;
 }
 
 async function loadGuide() {
     try {
-        const color = await findColor();
-        if (!color) {
-            showError("We don't have a result for this photo yet. Scan your leaf again.");
+        const colors = await findColors();
+
+        if (colors.length === 0) {
+            showError(
+                "We don't have a result for this photo yet. Scan your leaf again."
+            );
             return;
         }
-        const entry = await getJson(`/leaf-colors/${encodeURIComponent(color)}`);
-        showGuide(entry);
+
+        const entries = await Promise.all(
+            colors.map(color =>
+                getJson(`/leaf-colors/${encodeURIComponent(color)}`)
+            )
+        );
+
+        showGuide(entries);
+
     } catch (error) {
         showError(error.status === 404
             ? "We don't have care tips for that leaf color yet. Try another photo."
